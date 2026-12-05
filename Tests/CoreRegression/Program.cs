@@ -7,6 +7,13 @@ if (args.Contains("--damaged-config"))
     try { ConfigService.Load(); return 2; }
     catch (System.Text.Json.JsonException) { return 0; }
 }
+if (args.Contains("--external-save"))
+{
+    var external = ConfigService.Load();
+    external.Language = "ja-JP";
+    ConfigService.Save(external);
+    return 0;
+}
 
 int failed = 0, passed = 0;
 void Test(string name, Action action)
@@ -107,6 +114,22 @@ try
         using var persisted = System.Text.Json.JsonDocument.Parse(File.ReadAllText(ConfigService.ConfigFilePath));
         Check(persisted.RootElement.GetProperty("theme").GetString() == "Dark", "stale settings overwrote a newer change");
     });
+    Test("cleanup preserves preferences when discovery finds no executable", () =>
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(regPath);
+        key.SetValue(testExe, "GpuPreference=1;AutoHDREnable=0;");
+        var missing = new AppDefinition { SearchPath = Path.Combine(root, "unavailable"), ExeName = "fixture.exe", SearchMode = SearchMode.Fixed, ManagedPaths = new() { testExe } };
+        var removed = SyncService.CleanupStaleEntries(missing);
+        Check(removed.Count == 0 && key.GetValue(testExe) is string, "unavailable application lost its last assignment");
+    });
+    Test("cleanup keeps old assignment until replacement has a preference", () =>
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(regPath);
+        key.SetValue(quotedExe, "GpuPreference=1;");
+        key.DeleteValue(testExe, false);
+        var unsynced = new AppDefinition { SearchPath = root, ExeName = "fixture.exe", SearchMode = SearchMode.Fixed, ManagedPaths = new() { quotedExe } };
+        Check(SyncService.CleanupStaleEntries(unsynced).Count == 0 && key.GetValue(quotedExe) is string, "old assignment deleted before replacement was synced");
+    });
     Test("failed config write preserves existing file", () =>
     {
         string saved = File.ReadAllText(ConfigService.ConfigFilePath);
@@ -127,6 +150,22 @@ try
             using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--damaged-config") { UseShellExecute = false, CreateNoWindow = true })!;
             Check(child.WaitForExit(5000) && child.ExitCode == 0, "damaged config was accepted");
             Check(File.ReadAllText(ConfigService.ConfigFilePath) == damaged, "damaged personal settings were overwritten");
+        }
+        finally { File.WriteAllText(ConfigService.ConfigFilePath, saved); }
+    });
+    Test("another process cannot silently overwrite a newer configuration", () =>
+    {
+        string saved = File.ReadAllText(ConfigService.ConfigFilePath);
+        try
+        {
+            using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--external-save") { UseShellExecute = false, CreateNoWindow = true })!;
+            Check(child.WaitForExit(5000) && child.ExitCode == 0, "external settings writer failed");
+            string external = File.ReadAllText(ConfigService.ConfigFilePath);
+            Check(external != saved, "fixture did not change the file");
+            bool rejected = false;
+            try { ConfigService.Save(ConfigService.Load()); }
+            catch (IOException) { rejected = true; }
+            Check(rejected && File.ReadAllText(ConfigService.ConfigFilePath) == external, "stale process overwrote newer settings");
         }
         finally { File.WriteAllText(ConfigService.ConfigFilePath, saved); }
     });

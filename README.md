@@ -58,7 +58,7 @@ GPU Assign は、指定したディレクトリや検索ルールに基づいて
 
 ### 前提条件
 - .NET 11 SDK
-- Windows SDK（Windows App SDK 2.6.5をNuGetから復元）
+- Windows SDK（Windows App SDK 2.7.0をNuGetから復元）
 
 ### ビルドコマンド
 ```cmd
@@ -104,4 +104,4 @@ dotnet list GPUAssign.csproj package --vulnerable --include-transitive
 
 `packages.lock.json`で依存バージョンを固定し、既知のNuGet脆弱性を復元時のエラーにします。ReleaseのJSON保存を保護するため、リフレクション依存コードのトリミングは無効です。
 
-詳細は[メンテナンス記録](docs/MAINTENANCE_2026-11-15.md)を参照してください。
+詳細は[メンテナンス記録](docs/MAINTENANCE_2026-12-05.md)を参照してください。

@@ -1,4 +1,5 @@
 {
+  "config.changedExternally": "Configuration changed in another GPU Assign instance. Close and reopen this window before saving.",
   "app.title": "GPU Assign",
   "nav.apps": "Apps",
   "nav.syncLog": "Sync Log",

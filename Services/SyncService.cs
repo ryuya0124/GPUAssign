@@ -95,10 +95,13 @@ public static class SyncService
     {
         var removed  = new List<string>();
         var allPrefs = GpuPreferenceService.GetAllPreferences();
-        var current  = app.CurrentExePath ?? ExeDiscoveryService.FindBestMatch(app);
+        var current = ExeDiscoveryService.FindBestMatch(app);
+        // A temporarily unavailable folder, or an update not yet synced, must
+        // not remove the only remaining Windows assignment for this app.
+        if (current == null || !allPrefs.ContainsKey(current)) return removed;
 
         var stale = app.ManagedPaths
-            .Where(p => current is null || !p.Equals(current, StringComparison.OrdinalIgnoreCase))
+            .Where(p => !p.Equals(current, StringComparison.OrdinalIgnoreCase))
             .Where(p => allPrefs.ContainsKey(p))
             .ToList();
 

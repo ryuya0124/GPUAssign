@@ -1,4 +1,5 @@
 {
+  "config.changedExternally": "別のGPU Assignで設定が変更されました。このウィンドウを閉じて開き直してから保存してください。",
   "app.title": "GPU Assign",
   "nav.apps": "アプリ管理",
   "nav.syncLog": "同期ログ",
